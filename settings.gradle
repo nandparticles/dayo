@@ -1,0 +1,2 @@
+rootProject.name = 'dayo'
+include 'host-runtime'
