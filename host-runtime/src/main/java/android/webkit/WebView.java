@@ -8,6 +8,7 @@ public class WebView {
     private final WebSettings settings = new WebSettings();
     private WebViewHost host;
     private WebViewClient webViewClient;
+    private WebChromeClient webChromeClient;
 
     public WebView(Context context) {
         Objects.requireNonNull(context, "context");
@@ -27,6 +28,24 @@ public class WebView {
 
     public WebViewClient getWebViewClient() {
         return webViewClient;
+    }
+
+    public void setWebChromeClient(WebChromeClient client) {
+        webChromeClient = client;
+    }
+
+    public WebChromeClient getWebChromeClient() {
+        return webChromeClient;
+    }
+
+    public static ClassLoader getWebViewClassLoader() {
+        return WebView.class.getClassLoader();
+    }
+
+    public void addJavascriptInterface(Object object, String name) {
+    }
+
+    public void removeJavascriptInterface(String name) {
     }
 
     public void loadUrl(String url) {

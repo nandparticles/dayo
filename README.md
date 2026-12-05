@@ -21,8 +21,19 @@ To check that a class can be loaded from an extension JAR:
 gradle :host-runtime:run --args="/path/to/extension.jar fully.qualified.ExtensionClass"
 ```
 
-The CLI checks class loading only. The supplied AllManga package
-(`keiyoushi.source.Generated`) links against the host API with this build, but
-its manga calls have not been invoked. Completing the real smoke test still
-requires implementing the extension-facing Android/runtime behavior and safely
-testing requests to the source site.
+The manga dispatcher wraps the v1.6 suspend API (`getPopularManga`,
+`getMangaUpdate`, and `getPageList`) for the requested host operations. Its
+dispatch behavior and JSON payloads (`mangas`/`hasNextPage`, `chapters`, and
+`pages`) are covered by a synthetic source test. The supplied AllManga package
+(`keiyoushi.source.Generated`) links against the API classes, but its entry
+class can now be instantiated and queried from the CLI.
+
+Live smoke status: `fetchPopular` and entry/chapter details have run against
+the supplied AllManga package and returned non-empty JSON. Page resolution
+progresses into the extension WebView/JavaScript bridge and requires a platform
+WebView host to complete in the headless CLI.
+
+The published API AAR contains compile-time stubs: its `HttpSource` constructor
+throws `Exception("Stub!")`. A working host implementation of the extension API
+and its network/bootstrap dependencies is therefore still needed before the
+real extension smoke test can run.

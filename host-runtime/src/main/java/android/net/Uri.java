@@ -22,7 +22,7 @@ public final class Uri {
     }
 
     public static String decode(String value) {
-        return URLDecoder.decode(value, StandardCharsets.UTF_8);
+        return URLDecoder.decode(value.replace("+", "%2B"), StandardCharsets.UTF_8);
     }
 
     public static Uri withAppendedPath(Uri baseUri, String pathSegment) {
@@ -51,13 +51,13 @@ public final class Uri {
     }
 
     public String getLastPathSegment() {
-        String path = getPath();
+        String path = value.getRawPath();
         if (path == null || path.isEmpty()) {
             return null;
         }
         int end = path.endsWith("/") ? path.length() - 1 : path.length();
         int start = path.lastIndexOf('/', end - 1) + 1;
-        return path.substring(start, end);
+        return decode(path.substring(start, end));
     }
 
     public String getQuery() {

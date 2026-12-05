@@ -26,9 +26,10 @@ class UriTest {
 
     @Test
     void decodesQueryParameterWithoutTreatingEscapedSeparatorsAsDelimiters() {
-        Uri uri = Uri.parse("https://example.test/?q=one%26two&next=3");
+        Uri uri = Uri.parse("https://example.test/a%2Fb?q=one%26two+three&next=3");
 
-        assertEquals("one&two", uri.getQueryParameter("q"));
+        assertEquals("one&two+three", uri.getQueryParameter("q"));
         assertEquals("3", uri.getQueryParameter("next"));
+        assertEquals("a/b", uri.getLastPathSegment());
     }
 }

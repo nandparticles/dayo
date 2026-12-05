@@ -48,7 +48,11 @@ dependencies {
 
     api 'org.jetbrains.kotlin:kotlin-stdlib:2.4.10'
     api 'com.squareup.okhttp3:okhttp:5.4.0'
+    api 'com.squareup.okhttp3:okhttp-urlconnection:5.4.0'
+    api 'com.squareup.okhttp3:okhttp-brotli:5.4.0'
+    api 'com.squareup.okhttp3:okhttp-zstd:5.4.0'
     api 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
+    api 'org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0'
     api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0'
     api 'org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.11.0'
     api 'org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.11.0'
@@ -57,6 +61,8 @@ dependencies {
     api 'com.github.mihonapp:injekt:91edab2317'
     api 'io.reactivex.rxjava2:rxjava:2.2.21'
     api 'com.google.code.gson:gson:2.12.1'
+    compileOnly files(tachiyomiApiJar).builtBy(extractTachiyomiApi)
+    testCompileOnly files(tachiyomiApiJar).builtBy(extractTachiyomiApi)
     runtimeOnly files(tachiyomiApiJar).builtBy(extractTachiyomiApi)
     testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'

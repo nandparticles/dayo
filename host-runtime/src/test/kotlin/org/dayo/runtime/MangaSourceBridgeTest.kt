@@ -7,30 +7,49 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.model.SMangaUpdate
-import eu.kanade.tachiyomi.source.model.UpdateStrategy
-import kotlinx.serialization.json.JsonObject
+import eu.kanade.tachiyomi.source.model.Manga
+import eu.kanade.tachiyomi.source.model.Chapter
 import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertSame
 import org.junit.jupiter.api.Test
+import com.google.gson.JsonParser
 
 class MangaSourceBridgeTest {
     @Test
     fun dispatchesPopularDetailsChaptersAndPagesThroughApiMethods() {
-        val manga = TestManga()
-        val chapter = TestChapter()
-        val source = TestSource(manga, chapter)
+        val manga = Manga().apply {
+            setUrl("manga")
+            setTitle("Fixture manga")
+        }
+        val chapter = Chapter().apply {
+            setUrl("chapter")
+            setName("Fixture chapter")
+        }
+        val page = Page(0, "page", "image", null)
+        val source = TestSource(manga, chapter, page)
 
-        assertSame(manga, MangaSourceBridge.fetchPopular(source, 1).mangas.single())
-        assertSame(manga, MangaSourceBridge.getEntryDetails(source, manga))
-        assertSame(chapter, MangaSourceBridge.getChapterList(source, manga).single())
-        assertSame(chapter.page, MangaSourceBridge.getPageList(source, chapter).single())
+        val popular = JsonParser.parseString(MangaRpc.fetchPopular(source, 1)).asJsonObject
+        assertEquals("Fixture manga", popular["mangas"].asJsonArray[0].asJsonObject["title"].asString)
+        assertEquals(false, popular["hasNextPage"].asBoolean)
+
+        val details = JsonParser.parseString(MangaRpc.getEntryDetails(source, manga)).asJsonObject
+        assertEquals("manga", details["url"].asString)
+
+        val chapters = JsonParser.parseString(MangaRpc.getChapterList(source, manga))
+            .asJsonObject["chapters"].asJsonArray
+        assertEquals("Fixture chapter", chapters[0].asJsonObject["name"].asString)
+
+        val pages = JsonParser.parseString(MangaRpc.getPageList(source, chapter))
+            .asJsonObject["pages"].asJsonArray
+        assertEquals("page", pages[0].asJsonObject["url"].asString)
+        assertEquals("image", pages[0].asJsonObject["imageUrl"].asString)
         assertEquals(listOf(1), source.popularPages)
         assertEquals(listOf(true to false, false to true), source.updateFlags)
     }
 
     private class TestSource(
         private val manga: SManga,
-        private val chapter: TestChapter,
+        private val chapter: Chapter,
+        private val page: Page,
     ) : CatalogueSource {
         override val id = 1L
         override val name = "Fixture"
@@ -59,30 +78,6 @@ class MangaSourceBridgeTest {
             return SMangaUpdate(manga, if (fetchChapters) listOf(chapter) else chapters)
         }
 
-        override suspend fun getPageList(chapter: SChapter) = listOf(this.chapter.page)
-    }
-
-    private class TestManga : SManga {
-        override var url = "manga"
-        override var title = "Fixture manga"
-        override var thumbnail_url: String? = null
-        override var artist: String? = null
-        override var author: String? = null
-        override var status = SManga.UNKNOWN
-        override var description: String? = null
-        override var genre: String? = null
-        override var update_strategy = UpdateStrategy.ALWAYS_UPDATE
-        override var memo = JsonObject(emptyMap())
-        override var initialized = true
-    }
-
-    private class TestChapter : SChapter {
-        val page = Page(0, "page", null, null)
-        override var url = "chapter"
-        override var name = "Fixture chapter"
-        override var chapter_number = 1f
-        override var scanlator: String? = null
-        override var date_upload = 0L
-        override var memo = JsonObject(emptyMap())
+        override suspend fun getPageList(chapter: SChapter) = listOf(page)
     }
 }
