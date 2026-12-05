@@ -33,6 +33,18 @@ the supplied AllManga package and returned non-empty JSON. Page resolution
 progresses into the extension WebView/JavaScript bridge and requires a platform
 WebView host to complete in the headless CLI.
 
+## Anime and libmpv groundwork
+
+The official Aniyomi API shape is represented for `SEpisode`, `Track`, and
+`Video`, including `mpvArgs`. Header and track formatting are implemented in
+both Kotlin and native C, with unit tests for CRLF rejection and MPV track URL
+escaping.
+
+No Aniyomi/Animiru extension JAR is currently present, so live
+`fetchPopular`, `getEpisodeList`, and `getVideoList` smoke tests cannot run yet.
+The native mapper does not link or initialize `libmpv`; it is only a tested
+option-formatting component until `MPV_EVENT_FILE_LOADED` integration is added.
+
 The published API AAR contains compile-time stubs: its `HttpSource` constructor
 throws `Exception("Stub!")`. A working host implementation of the extension API
 and its network/bootstrap dependencies is therefore still needed before the
