@@ -1,0 +1,23 @@
+{
+  "name": "Dev Container",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "GitHub.copilot",
+        "GitHub.copilot-chat"
+      ],
+      "settings": {
+        "chat.agent.enabled": true,
+        "terminal.integrated.shellIntegration.enabled": true,
+        "chat.tools.terminal.enableAutoApprove": true,
+        "chat.tools.terminal.autoApprove": {
+          "mkdir": true,
+          "npm": true,
+          "git": true,
+          "echo": true
+        }
+      }
+    }
+  }
+}   
