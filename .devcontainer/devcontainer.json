@@ -1,0 +1,67 @@
+{
+  "name": "Dev Container",
+  "image": "mcr.microsoft.com/devcontainers/base:ubuntu",
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "GitHub.copilot",
+        "GitHub.copilot-chat"
+      ],
+      "settings": {
+        "chat.agent.enabled": true,
+        "terminal.integrated.shellIntegration.enabled": true,
+        "chat.tools.terminal.enableAutoApprove": true,
+        "chat.tools.terminal.autoApprove": {
+          "mkdir": true,
+          "npm": true,
+          "git": true,
+          "echo": true,
+          "gradle": true,
+          "java": true,
+          "javac": true,
+          "jar": true,
+          "javap": true,
+          "cmake": true,
+          "ctest": true,
+          "make": true,
+          "ninja": true,
+          "cc": true,
+          "c++": true,
+          "gcc": true,
+          "g++": true,
+          "clang": true,
+          "clang++": true,
+          "python3": true,
+          "timeout": true,
+          "jq": true,
+          "grep": true,
+          "rg": true,
+          "sed": true,
+          "awk": true,
+          "head": true,
+          "tail": true,
+          "cat": true,
+          "tee": true,
+          "unzip": true,
+          "zipinfo": true,
+          "tar": true,
+          "zip": true,
+          "jps": true,
+          "jcmd": true,
+          "jstack": true,
+          "pkg-config": true,
+          "file": true,
+          "ldd": true,
+          "nm": true,
+          "objdump": true,
+          "du": true,
+          "ps": true,
+          "readlink": true,
+          "which": true,
+          "uname": true,
+          "valgrind": true
+        }
+      }
+    }
+  }
+}   

@@ -1,0 +1,77 @@
+plugins {
+    id 'java-library'
+    id 'application'
+    id 'org.jetbrains.kotlin.jvm' version '2.4.10'
+}
+
+group = 'org.dayo'
+version = '0.1.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 17
+}
+
+tasks.withType(org.jetbrains.kotlin.gradle.tasks.KotlinCompile).configureEach {
+    compilerOptions.jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        url = uri('https://jitpack.io')
+    }
+}
+
+def tachiyomiApiAar = configurations.create('tachiyomiApiAar') {
+    transitive = false
+}
+def tachiyomiApiJar = layout.buildDirectory.file('generated/tachiyomi-api/classes.jar')
+def extractTachiyomiApi = tasks.register('extractTachiyomiApi') {
+    inputs.file(tachiyomiApiAar.singleFile)
+    outputs.file(tachiyomiApiJar)
+    doLast {
+        copy {
+            from zipTree(tachiyomiApiAar.singleFile)
+            include 'classes.jar'
+            into tachiyomiApiJar.get().asFile.parentFile
+        }
+    }
+}
+
+dependencies {
+    add('tachiyomiApiAar', 'com.github.keiyoushi:extensions-lib:42255ee5fa@aar')
+
+    api 'org.jetbrains.kotlin:kotlin-stdlib:2.4.10'
+    api 'com.squareup.okhttp3:okhttp:5.4.0'
+    api 'com.squareup.okhttp3:okhttp-urlconnection:5.4.0'
+    api 'com.squareup.okhttp3:okhttp-brotli:5.4.0'
+    api 'com.squareup.okhttp3:okhttp-zstd:5.4.0'
+    api 'org.jetbrains.kotlinx:kotlinx-coroutines-core:1.11.0'
+    api 'org.jetbrains.kotlinx:kotlinx-coroutines-swing:1.11.0'
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-json:1.11.0'
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-json-okio:1.11.0'
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-protobuf:1.11.0'
+    api 'org.jetbrains.kotlinx:kotlinx-serialization-core:1.11.0'
+    api 'org.jsoup:jsoup:1.22.2'
+    api 'com.github.mihonapp:injekt:91edab2317'
+    api 'io.reactivex.rxjava2:rxjava:2.2.21'
+    api 'com.google.code.gson:gson:2.12.1'
+    compileOnly files(tachiyomiApiJar).builtBy(extractTachiyomiApi)
+    testCompileOnly files(tachiyomiApiJar).builtBy(extractTachiyomiApi)
+    runtimeOnly files(tachiyomiApiJar).builtBy(extractTachiyomiApi)
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+tasks.named('test') {
+    useJUnitPlatform()
+}
+
+application {
+    mainClass = 'org.dayo.runtime.ExtensionInspector'
+}
