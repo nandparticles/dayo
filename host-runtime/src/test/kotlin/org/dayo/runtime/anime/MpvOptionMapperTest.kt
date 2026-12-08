@@ -52,6 +52,25 @@ class MpvOptionMapperTest {
                 ),
             )
         }
+
+        assertThrows(IllegalArgumentException::class.java) {
+            MpvOptionMapper.map(
+                Video(
+                    videoUrl = "https://example.test/video.m3u8",
+                    videoTitle = "1080p",
+                    headers = mapOf("Bad/Name" to "value"),
+                ),
+            )
+        }
+
+        val validToken = MpvOptionMapper.map(
+            Video(
+                videoUrl = "https://example.test/video.m3u8",
+                videoTitle = "1080p",
+                headers = mapOf("X^Valid-Token_1" to "value"),
+            ),
+        )
+        assertEquals(listOf("X^Valid-Token_1: value"), validToken.httpHeaderFields)
     }
 
     @Test

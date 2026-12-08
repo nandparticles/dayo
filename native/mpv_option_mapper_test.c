@@ -14,6 +14,11 @@ int main(void) {
                                    output, sizeof(output)) == -1);
     assert(dayo_format_http_header("Bad Header", "value",
                                    output, sizeof(output)) == -1);
+    assert(dayo_format_http_header("Bad/Name", "value",
+                                   output, sizeof(output)) == -1);
+    assert(dayo_format_http_header("X^Valid-Token_1", "value",
+                                   output, sizeof(output)) > 0);
+    assert(strcmp(output, "X^Valid-Token_1: value") == 0);
 
     assert(dayo_escape_track_url("https://example.test/a b",
                                   output, sizeof(output)) > 0);

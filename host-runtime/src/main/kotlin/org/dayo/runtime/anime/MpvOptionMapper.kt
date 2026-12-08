@@ -40,7 +40,13 @@ object MpvOptionMapper {
     }
 
     private fun safeHeaderToken(value: String): Boolean =
-        value.isNotEmpty() && value.all { it.code in 33..126 && it != ':' }
+        value.isNotEmpty() &&
+            value.all {
+                it in '0'..'9' ||
+                    it in 'A'..'Z' ||
+                    it in 'a'..'z' ||
+                    it in "!#$%&'*+-.^_`|~"
+            }
 
     private fun safeHeaderValue(value: String): Boolean =
         value.none { it == '\r' || it == '\n' || it == '\u0000' }

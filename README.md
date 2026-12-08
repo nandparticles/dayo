@@ -11,8 +11,8 @@ The project specification and milestone requirements are in [agents.md](agents.m
 | Area | Status | Notes |
 | --- | --- | --- |
 | Host runtime foundation | In progress | Java 17 module, JAR loading, extension classloader, Android-compatible shims, and JSON manga RPC dispatch are implemented. |
-| Manga Milestone 1 | Partial | Synthetic dispatch tests pass. The supplied AllManga JAR can be loaded and popular/detail/chapter data can be queried; page resolution requires a platform WebView host. |
-| Anime Milestone 2 | Groundwork only | Kotlin `Track`, `Episode`, `Video`, and MPV option models plus Kotlin/native header and track escaping exist. No anime JAR or live anime smoke test is present. |
+| Manga Milestone 1 | Partial; gate unverified | Dispatch and JSON serialization scaffolding plus a synthetic test exist. The supplied JAR's `keiyoushi.source.Generated` class has been inspected for metadata, but live operations and strict-schema output have not been verified in this workspace. |
+| Anime Milestone 2 | Groundwork only; gate unverified | Kotlin `Track`, `Episode`, and `Video` models and Kotlin/native formatting helpers exist. A native mapper test passes; there is no anime API implementation, anime JAR, live smoke test, or libmpv initialization. |
 | Milestone 3: Zero/runtime trimming | Not started | There is no `jlink` image, Zero VM verification, memory-flag harness, or RSS gate. |
 | Milestone 4: embeddable JNI host | Not started | There is no `JNI_CreateJavaVM` wrapper or JNI leak/sanitizer test. |
 | Milestone 5: challenge/`libmpv` integration | Not started | The native mapper does not create or initialize `libmpv`, and no platform WebView challenge bridge exists. |
@@ -50,10 +50,11 @@ and `loadUrl` fail clearly in the headless CLI until `WebViewHost` is attached.
 `mangas`/`hasNextPage`, `chapters`, and `pages` payloads.
 
 The supplied
-[AllManga JAR](keiyoushi/tachiyomi-en.allanime-v1.6.32.jar) can be loaded as
-`keiyoushi.source.Generated`. Existing live CLI runs reached popular,
-entry-detail, and chapter data. Page resolution continues into the extension
-JavaScript/WebView path and cannot complete in a headless CLI.
+[AllManga JAR](keiyoushi/tachiyomi-en.allanime-v1.6.32.jar) contains the
+`keiyoushi.source.Generated` entry class, whose bytecode exposes source
+metadata. A live end-to-end run of popular, detail, chapter, and page operations
+has not been verified during this progress review. The headless WebView hooks
+explicitly require an attached platform host.
 
 ### Network groundwork
 
@@ -71,24 +72,29 @@ without compatibility failures.
 Kotlin models describe tracks, episodes, videos, headers, and MPV arguments.
 Both Kotlin and native C formatters:
 
-- reject CR/LF and null bytes in header values;
-- reject invalid HTTP header names;
+- reject CR/LF in header values; the Kotlin mapper also rejects null bytes
+  (the native API accepts NUL-terminated C strings);
+- require HTTP token characters in header names;
 - escape backslashes and single quotes in track URLs.
 
-The native component is in [native/](native/) and `third_party/mpv/client.h`
-provides the local libmpv API reference. It does not yet link to or initialize
-libmpv.
+The native component is in [native/](native/) and
+[third_party/mpv/client.h](third_party/mpv/client.h) provides the local libmpv
+C API reference. It does not yet link to or initialize libmpv. The client
+header documents API calls, not command-line option semantics; option mapping
+is therefore groundwork rather than a verified playback integration.
 
 ## Validation
 
-The existing Gradle test reports contain passing synthetic manga dispatch and
-anime MPV-mapping tests:
+The repository contains synthetic manga dispatch and anime MPV-mapping tests,
+but their current pass status is unverified. In the progress review, the
+standalone native C mapper test passed with `-Wall -Wextra -Werror`:
 
 - 1 manga dispatcher test;
 - 3 anime mapper tests;
 - Android `SharedPreferences`, `Uri`, `Base64`, and WebView tests.
 
-Run the Java/Kotlin suite when Gradle and a JDK are available:
+Run the Java/Kotlin suite when Gradle is available (a JDK is installed in the
+current environment):
 
 ```sh
 gradle :host-runtime:test
@@ -111,12 +117,13 @@ ctest --test-dir build/native --output-on-failure
 
 ## Current blockers and next work
 
-1. Install or expose a JDK and Gradle in the active shell; this is required to
-   rerun the Gradle suite and JAR live smoke test.
-2. Inspect the AllManga JAR with `javap` and complete the missing network,
-   Android, and WebView bootstrap behavior uncovered by that bytecode.
-3. Add a real Aniyomi/Animiru JAR and a verified anime source implementation.
+1. Make Gradle available to run the JVM test suite and live JAR smoke test.
+2. Inspect the AllManga superclass and call paths with `javap -c -p` before
+   changing compatibility or network behavior; complete the JAR-driven
+   operations and strict JSON schema gate.
+3. Add a real Aniyomi/Animiru JAR and verify its API before adding anime source
+   interfaces or RPC models.
 4. Implement native JNI embedding, bounded JVM startup, jlink/Zero packaging,
    platform WebView handoff, and live libmpv initialization.
-5. Add strict JSON schemas and automated live smoke gates before considering
-   Milestone 1 or 2 complete.
+5. Add cross-platform packaging and symbol/smoke gates. No milestone should be
+   marked complete until its specified automated gate passes.

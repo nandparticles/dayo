@@ -1,7 +1,18 @@
 #include "mpv_option_mapper.h"
 
+#include <limits.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <string.h>
+
+static int is_http_token_char(unsigned char byte) {
+    if ((byte >= '0' && byte <= '9') ||
+        (byte >= 'A' && byte <= 'Z') ||
+        (byte >= 'a' && byte <= 'z')) {
+        return 1;
+    }
+    return strchr("!#$%&'*+-.^_`|~", byte) != NULL;
+}
 
 int dayo_format_http_header(const char *name, const char *value,
                             char *output, size_t output_size) {
@@ -12,13 +23,12 @@ int dayo_format_http_header(const char *name, const char *value,
         return -1;
     }
     for (const char *cursor = name; *cursor != '\0'; ++cursor) {
-        unsigned char byte = (unsigned char)*cursor;
-        if (byte < 33 || byte > 126 || byte == ':') {
+        if (!is_http_token_char((unsigned char)*cursor)) {
             return -1;
         }
     }
     for (const char *cursor = value; *cursor != '\0'; ++cursor) {
-        if (*cursor == '\r' || *cursor == '\n' || *cursor == '\0') {
+        if (*cursor == '\r' || *cursor == '\n') {
             return -1;
         }
     }
@@ -35,10 +45,13 @@ int dayo_escape_track_url(const char *url, char *output, size_t output_size) {
     size_t needed = input_length;
     for (size_t i = 0; i < input_length; ++i) {
         if (url[i] == '\\' || url[i] == '\'') {
+            if (needed == SIZE_MAX) {
+                return -1;
+            }
             ++needed;
         }
     }
-    if (needed + 1 > output_size) {
+    if (needed == SIZE_MAX || needed >= output_size || needed > INT_MAX) {
         return -1;
     }
 
