@@ -15,7 +15,29 @@
           "mkdir": true,
           "npm": true,
           "git": true,
-          "echo": true
+          "echo": true,
+          "gradle": true,
+          "java": true,
+          "javac": true,
+          "jar": true,
+          "javap": true,
+          "cmake": true,
+          "ctest": true,
+          "make": true,
+          "ninja": true,
+          "cc": true,
+          "c++": true,
+          "gcc": true,
+          "g++": true,
+          "clang": true,
+          "clang++": true,
+          "python3": true,
+          "pkg-config": true,
+          "file": true,
+          "ldd": true,
+          "nm": true,
+          "objdump": true,
+          "valgrind": true
         }
       }
     }
