@@ -16,8 +16,8 @@ The project specification and milestone requirements are in [agents.md](agents.m
 | Milestone 3: `jlink` Trimming & OpenJDK Zero Verification | Not started | No trimmed image, Zero VM/interpreted-mode assertion, size check, or memory/RSS gate. |
 | Milestone 4: Leak-Free C/JNI Embedded Host Wrapper | Not started | No `JNI_CreateJavaVM` wrapper or JNI/ASan/Valgrind stress test. |
 | Milestone 5: WebView Challenge/JS Bridge, Playwright Harness & Live `libmpv` Playback Check | Not started | No platform WebView handoff, deterministic challenge harness, or live `MPV_EVENT_FILE_LOADED` check. |
-| Milestone 6: Minimal Flutter/Dart Frontend Harness | Not started | No Dayo-owned Flutter app, FFI bridge, reader/player screens, WebView challenge modal, or widget/integration tests. |
-| Milestone 7: Cross-Platform Packaging | Not started | Linux, Windows, and iOS packaging and symbol/smoke verification are not implemented. |
+| Milestone 6: Minimal Flutter/Dart Frontend Harness | UI scaffold started; runtime blocked | A Flutter RPC console and widget tests are authored. The native runtime is not connected, and reader/player/WebView screens are still outstanding. |
+| Milestone 7: Cross-Platform Test Builds and CI | Workflow added; builds pending | GitHub Actions analyzes/tests the app and builds Linux x64, Android, and unsigned iOS ARM64 artifacts. Windows is deferred until a Windows development machine is available. |
 | Milestone 8: Standalone Go Backend — History, Progress & Settings Sync API | Partial; race tests pass | SQLite-backed history/library/settings snapshots, revision cursors, and deterministic conflict handling are implemented. Authentication, per-user partitioning, backup compatibility, and client integration are not implemented. |
 | Milestone 9: Backup Snapshots & Dart Client End-to-End Sync | Not started | Backup import/export, offline-first Dart sync, and two-device convergence tests are not implemented. |
 
@@ -88,7 +88,10 @@ Both Kotlin and native C formatters:
 - reject CR/LF in header values; the Kotlin mapper also rejects null bytes
   (the native API accepts NUL-terminated C strings);
 - require HTTP token characters in header names;
-- escape backslashes and single quotes in track URLs.
+- escape backslashes and single quotes in track URLs, including when input and
+  output use the same buffer;
+- reject escaped track output that cannot fit the caller's buffer or the
+  function's `int` return value.
 
 The native component is in [native/](native/) and
 [third_party/mpv/client.h](third_party/mpv/client.h) provides the local libmpv
@@ -120,36 +123,90 @@ network. Start it with `cd server && go run ./cmd/dayo-server`; use
 `DAYO_DATABASE_PATH` and `DAYO_LISTEN_ADDR` to override defaults. Run
 `cd server && go test -race ./...` to validate the backend.
 
-### Optional Android and Chrome tooling
+### Flutter extension test console
 
-The current Nobara Linux development environment has Android command-line
-tools under `$HOME/Android/Sdk`, including Platform Tools 37.0.3, Android
-Platform 37.2, and Build Tools 37.0.0. Google Chrome 159.0.8154.58 is installed
-for the current user, with a `google-chrome` launcher in `$HOME/.local/bin`.
-`ANDROID_HOME` and `CHROME_EXECUTABLE` are configured in the user's shell.
+The initial app in [app/](app/) is a Flutter RPC console scaffold. It has an
+extension JAR path field, the catalog/manga/anime operations listed in the
+project contract, a JSON arguments editor, and a response/error panel. The UI
+depends on an injectable `ExtensionRuntime`; its default implementation reports
+that the native bridge is unavailable and explicitly refuses to execute
+requests. No extension response is fabricated.
 
-Android is not currently a target platform in this project, and installing
-these tools does not complete the Flutter frontend or cross-platform packaging
-milestones.
+The app currently provides the test-console UI only. It has no Dart FFI adapter,
+native JNI host, file picker, reader/player screens, or platform WebView, so it
+cannot load or run an extension yet. Widget tests use a recording test runtime
+solely to verify UI submission/rendering; this is not a production or extension
+test backend.
+
+The reusable section-heading widget is adapted from the local Tsumiru browse
+UI ([source](<reference data/Tsumiru/lib/src/features/browse_center/presentation/browse/browse_section_grid.dart>)).
+Its original copyright notice is retained, and the MPL-2.0 license text is
+included in [app/LICENSE-MPL-2.0](app/LICENSE-MPL-2.0). Tsumiru-specific
+GraphQL, routing, state-management, and app-theme dependencies were not copied.
+
+Run the app checks and start its Linux desktop runner from `app/`:
+
+```sh
+flutter pub get
+flutter analyze
+flutter test
+flutter build linux --debug
+flutter run -d linux
+```
+
+Flutter runner projects for Android, iOS, and Linux are generated. The Linux
+debug bundle has built and remained running in a headless-display smoke test.
+Android and iOS builds have not yet been verified; they require their respective
+SDK/JDK and macOS/Xcode toolchains.
+
+### Platform build priorities and CI references
+
+The initial test-build targets are **iOS (ARM64), Android, and Linux (x64)**.
+Windows (x64) is deferred until a Windows development machine is available.
+The [Flutter app workflow](.github/workflows/flutter-app.yml) runs analysis and
+widget tests before building Linux x64, Android debug APK, and unsigned iOS
+ARM64 artifacts. Workflow artifacts are retained for seven days. The first
+remote workflow run is needed to verify the macOS and Android build toolchains.
+
+Build-script references inspected for planning:
+
+- [Suwayomi-Tsumiru PR checks](https://github.com/Suwayomi/Suwayomi-Tsumiru/blob/main/.github/workflows/pr-checks.yml)
+  show Flutter analysis/tests and an Android debug build on Linux runners.
+- [Suwayomi-Tsumiru release workflow](https://github.com/Suwayomi/Suwayomi-Tsumiru/blob/main/.github/workflows/release-fork.yml)
+  documents a multi-platform Flutter release matrix, including unsigned iOS
+  builds. Adapt only relevant steps to Dayo's runtime and native dependencies.
+- [Tachidesk-Sorayomi publish workflow](https://github.com/Suwayomi/Tachidesk-Sorayomi/blob/main/.github/workflows/publish.yml)
+  is an archived workflow and should be treated as a historical reference.
+- [Mangayomi](https://github.com/DattatreyaReddy/mangayomi) has platform project
+  directories for Android, iOS, Linux, and Windows; its current repository root
+  did not expose a `.github/workflows/` directory during this review.
+
+The local [Tsumiru reference snapshot](<reference data/Tsumiru/>) is partial and
+does not include its upstream workflow files; the Dayo workflow is adapted to
+the current app layout rather than copied from a donor repository.
 
 ## Validation
 
-Verified in the current environment:
+Previously verified in a development environment:
 
 - Host runtime: `:host-runtime:build` passed, including tests, using Gradle
   9.9.3 and JDK 17.
-- Native C mapper: 1/1 CTest passed.
+- Native C mapper: 1/1 CTest passed. The in-place escaping regression test also
+  passes with GCC strict warnings and AddressSanitizer/UndefinedBehaviorSanitizer.
 - Go sync backend: `go test -race ./...` passed from `server/`.
 - Android SDK components and the user-scoped Chrome launcher are installed and
   their versions were verified.
 
+The host-runtime, native, and Go checks above are existing project verification
+records; they were not rerun as part of the Flutter app work.
+
 Not verified:
 
+- Android and iOS app builds; the local Linux debug build does not verify those
+  platform toolchains.
 - The complete Milestone 1 live smoke test. Serializer/schema unit tests pass,
   but the target fixture run still stops at the missing platform WebView host
   and does not exit promptly.
-- `flutter doctor -v` has not completed because the system-installed Flutter
-  SDK's cache lockfile is not writable by the current user.
 - The anime/API integration gates and Milestones 3–9.
 
 There is no Gradle wrapper in the repository. Run the Java/Kotlin suite with an
@@ -191,5 +248,10 @@ go test -race ./...
    validation.
 3. Before completing Milestone 2, obtain an anime fixture and verify its API
    signatures; then complete the anime payload and option-mapping tests.
-4. Continue through Milestones 3–9 in [`agents.md`](agents.md). Do not mark a
+4. Implement a real FFI/JNI adapter for the extension console so requests
+   execute in the host runtime.
+5. Add GitHub Actions test-build jobs for Linux, Android, and iOS once the
+   corresponding app/native build structure and toolchain requirements are
+   verified. Keep Windows deferred for now.
+6. Continue through Milestones 3–9 in [`agents.md`](agents.md). Do not mark a
    milestone complete until its listed automated gate passes.

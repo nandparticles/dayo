@@ -1,11 +1,13 @@
 # Project Specification: Dayo — Unified Manga & Anime Extension Runtime (`OpenJDK Zero` + `libmpv` + `Dart` + `Go` + `C`)
 
 ## 1. Objective
-Build **Dayo**, a lightweight, memory-safe, unified extension execution engine and cross-platform reader/player across **iOS (ARM64)**, **Windows (x64)**, and **Linux (x64)**:
+Build **Dayo**, a lightweight, memory-safe, unified extension execution engine and cross-platform reader/player. Initial test-build priorities are **iOS (ARM64)**, **Android**, and **Linux (x64)**. **Windows (x64)** is deferred until a Windows development machine is available:
 - **Extension Runner (`C` + minimal `Java` on `OpenJDK Zero` + `jlink`):** Loads and runs compiled Keiyoushi/Tachiyomi **manga** `.jar` extensions and Aniyomi/Animiru **anime** `.jar` extensions in-process via `JNI_CreateJavaVM` and an `AndroidCompat` shim layer.
 - **Playback (`C` + `libmpv`):** Maps stream URLs, HTTP headers/cookies, and external subtitle/audio tracks directly into `libmpv`.
 - **Client App & Test Frontend (`Dart` / Flutter):** UI, reader/player screens, platform WebView challenge modal, local persistence, and sync client (`dart:ffi` to C bridge), reusing UI/domain patterns from Sorayomi/Tsumiru donor code.
 - **Standalone Backend (`Go`):** Single-binary server for reading/watching history, library/progress sync, settings/preferences sync, and backup snapshots.
+
+Use **GitHub Actions** for repeatable cross-platform test builds. Start CI coverage with Linux, Android, and iOS; add Windows CI/build coverage later. Treat release signing and distribution as separate work from unsigned test builds.
 
 ---
 
@@ -51,16 +53,17 @@ dayo/
     │       ├── model/                            # SManga, SChapter, Page, FilterList, MangasPage
     │       ├── online/                           # HttpSource, ParsedHttpSource
     │       └── [CatalogueSource, ConfigurableSource, Source, SourceFactory]
-    └── [sorayomi/ or tsumiru/]                   # Read-only Flutter donor UI/reader/player reference (when added)
+    └── Tsumiru/                                   # Partial, read-only Flutter donor snapshot; no workflows included locally
 
 ```
 
 **Workspace Hygiene Rules:**
 
 * Treat `"reference data/"` and `third_party/mpv/client.h` as **read-only** ground truth.
-* When adapting UI/reader/player code from `"reference data/sorayomi/"` or `"reference data/tsumiru/"`, extract only Flutter widgets, local domain models, and reader/player screens into `app/`—strip out Suwayomi-Server REST/GraphQL client glue and route data through `ExtensionEngineBridge` (`dart:ffi`).
-* Ensure only **one** `libmpv` instance is linked across `app/` and `native/` (avoid duplicate `media_kit` + native `libmpv` symbol collisions on iOS/Windows/Linux).
+* When adapting UI/reader/player code from the local `"reference data/Tsumiru/"` snapshot or the upstream Sorayomi/Mangayomi repositories, extract only Flutter widgets, local domain models, and reader/player screens into `app/`—strip out Suwayomi-Server REST/GraphQL client glue and route data through `ExtensionEngineBridge` (`dart:ffi`).
+* Ensure only **one** `libmpv` instance is linked across `app/` and `native/` (avoid duplicate `media_kit` + native `libmpv` symbol collisions on iOS/Android/Windows/Linux).
 * Keep temporary decompiled classes (e.g., `keiyoushi/b/`) and compiled `bin/` outputs out of production source commits unless explicitly requested.
+* Use build workflows as references, not as drop-in scripts: [Suwayomi-Tsumiru PR checks](https://github.com/Suwayomi/Suwayomi-Tsumiru/blob/main/.github/workflows/pr-checks.yml) and [release builds](https://github.com/Suwayomi/Suwayomi-Tsumiru/blob/main/.github/workflows/release-fork.yml), plus the archived [Tachidesk-Sorayomi publish workflow](https://github.com/Suwayomi/Tachidesk-Sorayomi/blob/main/.github/workflows/publish.yml). The local Tsumiru snapshot does not contain these workflows; Mangayomi's repository is another platform-layout reference, not a locally inspected workflow source.
 
 ---
 
@@ -74,7 +77,7 @@ dayo/
 2. **Mandatory Ground-Truth Retrieval Before Coding:**
 * **Extension Bytecode & Signatures:** Inspect actual `.class` files (`javap -c -p`) of target `.jar` extensions (starting with `keiyoushi/tachiyomi-en.allanime-v1.6.32.jar`) before writing `AndroidCompat` stubs or RPC models.
 * **Reference Implementations:** Retrieve exact class names, method signatures, and interceptor patterns from `"reference data/mihon/"` and `third_party/mpv/client.h` rather than inventing signatures. Note that `schema.proto` and `extension/model/` are not present in this `"reference data/mihon/"` checkout.
-* **Donor Flutter UI:** When `"reference data/sorayomi/"` or `"reference data/tsumiru/"` is present, inspect its widget/repository layout before building `app/` screens.
+* **Donor Flutter UI:** Inspect the local `"reference data/Tsumiru/"` snapshot and relevant upstream Sorayomi/Mangayomi files before building `app/` screens. Verify any build workflow reference against Dayo's own layout and toolchain.
 * **Build Toolchains:** Inspect the local OS compiler, Xcode SDK paths, `libffi` headers, OpenJDK `configure --help`, Flutter SDK, Playwright runner, and `go version` directly before generating build scripts.
 
 
@@ -152,15 +155,15 @@ No milestone is complete until its automated checks pass with zero fabricated or
 
 ### Milestone 6: Minimal Flutter/Dart Frontend Harness (`dart:ffi` + Reader/Player + WebView)
 
-* **Build:** Build a lightweight Dart/Flutter frontend in `app/` (adapting UI/reader/player widgets from `"reference data/sorayomi/"` or `"reference data/tsumiru/"`) exposing source browsing, search/filters, manga page reader, `libmpv` video player, and an interactive WebView challenge modal over the C `dart:ffi` bridge.
+* **Build:** Build a lightweight Dart/Flutter frontend in `app/` (adapting UI/reader/player widgets from the local `"reference data/Tsumiru/"` snapshot or inspected upstream Sorayomi/Mangayomi sources) exposing source browsing, search/filters, manga page reader, `libmpv` video player, and an interactive WebView challenge modal over the C `dart:ffi` bridge.
 * **Automated Gate:** Run `flutter test` widget/integration tests + headless Playwright/desktop UI smoke flow against local mock challenge fixtures and `keiyoushi/tachiyomi-en.allanime-v1.6.32.jar`.
 * **Pass Criteria:** UI renders catalog, chapters/episodes, reader images, and `libmpv` playback controls via `dart:ffi` with zero UI-thread blocking or native memory leaks.
 
-### Milestone 7: Cross-Platform Packaging (Linux x64, Windows x64, iOS ARM64)
+### Milestone 7: Cross-Platform Test Builds and CI (Linux x64, Android, iOS ARM64; Windows deferred)
 
-* **Build:** Automate static/bundled builds in CMake/Flutter for Linux, Windows, and iOS (`libjvm.a` + `libffi.a` + `libmpv` `.xcframework`).
-* **Automated Gate:** Verify symbol resolution (`nm` / `otool -L` / `dumpbin`) to confirm zero missing dynamic symbols or forbidden JIT entitlements on iOS, and run smoke queries on each target.
-* **Pass Criteria:** Clean linker verification and passing end-to-end smoke test on all three OSes.
+* **Build:** Add GitHub Actions test-build jobs for Linux x64, Android, and iOS ARM64, covering the C/JNI runtime, Flutter app, and required native dependencies as those components land. Do not invent toolchain flags or copy donor workflows without adapting and verifying them against Dayo's build structure.
+* **Automated Gate:** Build unsigned test artifacts where signing is not available; run unit/smoke tests and verify native symbols and runtime loading on each supported CI target. Check iOS-specific linking/entitlements on a macOS runner.
+* **Pass Criteria:** Repeatable green CI builds and passing smoke checks for Linux, Android, and iOS. Windows is explicitly deferred until a Windows development machine is available; add and validate its CI/build lane separately.
 
 ### Milestone 8: Standalone Go Backend — History, Progress & Settings Sync API
 
