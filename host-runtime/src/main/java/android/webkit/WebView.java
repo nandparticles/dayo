@@ -52,6 +52,15 @@ public class WebView {
         requireHost().loadUrl(url);
     }
 
+    public void loadDataWithBaseURL(
+            String baseUrl,
+            String data,
+            String mimeType,
+            String encoding,
+            String historyUrl) {
+        requireHost().loadDataWithBaseURL(baseUrl, data, mimeType, encoding, historyUrl);
+    }
+
     public void evaluateJavascript(String script, ValueCallback<String> resultCallback) {
         requireHost().evaluateJavascript(script, resultCallback);
     }
