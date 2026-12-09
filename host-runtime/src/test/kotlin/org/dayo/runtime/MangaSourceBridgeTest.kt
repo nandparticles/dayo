@@ -10,8 +10,10 @@ import eu.kanade.tachiyomi.source.model.SMangaUpdate
 import eu.kanade.tachiyomi.source.model.Manga
 import eu.kanade.tachiyomi.source.model.Chapter
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import com.google.gson.JsonParser
+import com.google.gson.JsonObject
 
 class MangaSourceBridgeTest {
     @Test
@@ -44,6 +46,51 @@ class MangaSourceBridgeTest {
         assertEquals("image", pages[0].asJsonObject["imageUrl"].asString)
         assertEquals(listOf(1), source.popularPages)
         assertEquals(listOf(true to false, false to true), source.updateFlags)
+    }
+
+    @Test
+    fun validatesStrictSmokeResponseShapeAndRejectsUnexpectedFieldsAndTypes() {
+        val manga = Manga().apply {
+            setUrl("manga")
+            setTitle("Fixture manga")
+        }
+        val chapter = Chapter().apply {
+            setUrl("chapter")
+            setName("Fixture chapter")
+        }
+        val source = TestSource(manga, chapter, Page(0, "page", "image", null))
+        val popular = MangaSourceBridge.fetchPopular(source, 1)
+        val details = MangaSourceBridge.getEntryDetails(source, manga)
+        val chapters = MangaSourceBridge.getChapterList(source, manga)
+        val pages = MangaSourceBridge.getPageList(source, chapter)
+        val result = JsonObject().apply {
+            add("source", JsonObject().apply {
+                addProperty("name", source.name)
+                addProperty("lang", source.lang)
+                addProperty("id", source.id)
+                addProperty("baseUrl", "https://example.test")
+            })
+            add("fetchPopular", JsonParser.parseString(MangaRpc.serializePopular(popular)))
+            add("getEntryDetails", JsonParser.parseString(MangaRpc.serializeManga(details)))
+            add("getChapterList", JsonParser.parseString(MangaRpc.serializeChapters(chapters)))
+            add("getPageList", JsonParser.parseString(MangaRpc.serializePages(pages)))
+        }
+
+        MangaRpcSchema.validateSmokeResult(result)
+
+        val withUnexpectedField = result.deepCopy().apply {
+            getAsJsonObject("getEntryDetails").addProperty("unexpected", true)
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            MangaRpcSchema.validateSmokeResult(withUnexpectedField)
+        }
+
+        val withWrongType = result.deepCopy().apply {
+            getAsJsonObject("getEntryDetails").addProperty("status", "ONGOING")
+        }
+        assertThrows(IllegalArgumentException::class.java) {
+            MangaRpcSchema.validateSmokeResult(withWrongType)
+        }
     }
 
     private class TestSource(

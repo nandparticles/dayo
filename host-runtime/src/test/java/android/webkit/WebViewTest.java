@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Test;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 class WebViewTest {
@@ -12,7 +13,19 @@ class WebViewTest {
     void routesLoadAndJavascriptCallsToAttachedHost() {
         WebView webView = new WebView(new Context());
         StringBuilder lastUrl = new StringBuilder();
+        Object javascriptBridge = new Object();
         WebViewHost host = new WebViewHost() {
+            @Override
+            public void addJavascriptInterface(Object object, String name) {
+                assertSame(javascriptBridge, object);
+                assertEquals("Android", name);
+            }
+
+            @Override
+            public void removeJavascriptInterface(String name) {
+                assertEquals("Android", name);
+            }
+
             @Override
             public void loadUrl(String url) {
                 lastUrl.append(url);
@@ -39,6 +52,8 @@ class WebViewTest {
         };
         webView.setHost(host);
 
+        webView.addJavascriptInterface(javascriptBridge, "Android");
+        webView.removeJavascriptInterface("Android");
         webView.loadUrl("https://example.test");
         assertEquals("https://example.test", lastUrl.toString());
         assertEquals("DayoTest/1", webView.getUserAgent());
@@ -50,6 +65,14 @@ class WebViewTest {
         WebView webView = new WebView(new Context());
         String[][] loadedData = new String[1][];
         webView.setHost(new WebViewHost() {
+            @Override
+            public void addJavascriptInterface(Object object, String name) {
+            }
+
+            @Override
+            public void removeJavascriptInterface(String name) {
+            }
+
             @Override
             public void loadUrl(String url) {
             }
@@ -90,6 +113,8 @@ class WebViewTest {
     void failsClearlyWhenNoHostIsAttached() {
         WebView webView = new WebView(new Context());
 
+        assertThrows(IllegalStateException.class, () -> webView.addJavascriptInterface(new Object(), "Android"));
+        assertThrows(IllegalStateException.class, () -> webView.removeJavascriptInterface("Android"));
         assertThrows(IllegalStateException.class, () -> webView.loadUrl("https://example.test"));
         assertThrows(
                 IllegalStateException.class,

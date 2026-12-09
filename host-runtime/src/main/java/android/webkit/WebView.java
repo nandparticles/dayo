@@ -43,9 +43,11 @@ public class WebView {
     }
 
     public void addJavascriptInterface(Object object, String name) {
+        requireHost().addJavascriptInterface(object, name);
     }
 
     public void removeJavascriptInterface(String name) {
+        requireHost().removeJavascriptInterface(name);
     }
 
     public void loadUrl(String url) {

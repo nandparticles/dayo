@@ -5,6 +5,7 @@ import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.source.model.SManga
@@ -13,28 +14,37 @@ object MangaRpc {
     private val gson = Gson()
 
     @JvmStatic
-    fun fetchPopular(source: Source, page: Int): String {
-        val result = MangaSourceBridge.fetchPopular(source, page)
-        return gson.toJson(
+    fun fetchPopular(source: Source, page: Int): String =
+        serializePopular(MangaSourceBridge.fetchPopular(source, page))
+
+    @JvmStatic
+    fun serializePopular(result: MangasPage): String =
+        gson.toJson(
             JsonObject().apply {
                 add("mangas", JsonArray().apply { result.mangas.forEach { add(manga(it)) } })
                 addProperty("hasNextPage", result.hasNextPage)
             },
         )
-    }
 
     @JvmStatic
     fun getEntryDetails(source: CatalogueSource, entry: SManga): String =
-        gson.toJson(manga(MangaSourceBridge.getEntryDetails(source, entry)))
+        serializeManga(MangaSourceBridge.getEntryDetails(source, entry))
+
+    @JvmStatic
+    fun serializeManga(value: SManga): String = gson.toJson(manga(value))
 
     @JvmStatic
     fun getChapterList(source: CatalogueSource, entry: SManga): String =
+        serializeChapters(MangaSourceBridge.getChapterList(source, entry))
+
+    @JvmStatic
+    fun serializeChapters(values: List<SChapter>): String =
         gson.toJson(
             JsonObject().apply {
                 add(
                     "chapters",
                     JsonArray().apply {
-                        MangaSourceBridge.getChapterList(source, entry).forEach { add(chapter(it)) }
+                        values.forEach { add(chapter(it)) }
                     },
                 )
             },
@@ -42,12 +52,16 @@ object MangaRpc {
 
     @JvmStatic
     fun getPageList(source: Source, chapter: SChapter): String =
+        serializePages(MangaSourceBridge.getPageList(source, chapter))
+
+    @JvmStatic
+    fun serializePages(values: List<Page>): String =
         gson.toJson(
             JsonObject().apply {
                 add(
                     "pages",
                     JsonArray().apply {
-                        MangaSourceBridge.getPageList(source, chapter).forEach { add(page(it)) }
+                        values.forEach { add(page(it)) }
                     },
                 )
             },

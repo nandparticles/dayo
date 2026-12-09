@@ -11,7 +11,7 @@ The project specification and milestone requirements are in [agents.md](agents.m
 | Area | Status | Notes |
 | --- | --- | --- |
 | Host runtime foundation | In progress | Java 17 module, JAR loading, extension classloader, Android-compatible shims, and JSON manga RPC dispatch are implemented. |
-| Milestone 1: Host Runtime JAR & Manga Smoke Test | Partial; gate blocked | The fixture loads and instantiates, but `fetchPopular` reaches `WebView.loadDataWithBaseURL` without an attached platform host. The call now fails explicitly instead of with `NoSuchMethodError`; the live operation and strict JSON-schema gate remain incomplete. |
+| Milestone 1: Host Runtime JAR & Manga Smoke Test | Partial; live gate blocked | A strict JSON response validator and focused tests are implemented. The fixture loads and instantiates, but `fetchPopular` reaches `WebView.loadDataWithBaseURL` without an attached platform host, so the live operations and fixture-backed gate remain incomplete. |
 | Milestone 2: Anime Extension API & `libmpv` Header Mapping | Groundwork; gate incomplete | Kotlin anime models and Kotlin/native option formatters exist. Host Kotlin tests and the native C mapper test pass, but there is no verified anime API/fixture, anime JSON smoke test, or live `libmpv` integration. |
 | Milestone 3: `jlink` Trimming & OpenJDK Zero Verification | Not started | No trimmed image, Zero VM/interpreted-mode assertion, size check, or memory/RSS gate. |
 | Milestone 4: Leak-Free C/JNI Embedded Host Wrapper | Not started | No `JNI_CreateJavaVM` wrapper or JNI/ASan/Valgrind stress test. |
@@ -38,9 +38,12 @@ Starter shims are present for `Application`, `Context`/file-backed
 `SharedPreferences`, `Uri`, `Build`, handlers and loops, `SystemClock`,
 `Base64`, text/HTML helpers, logging, and WebKit types.
 
-The WebView hook requires a platform host. `WebView.evaluateJavascript`,
+The WebView hook requires a platform host. `WebView.addJavascriptInterface`,
+`WebView.removeJavascriptInterface`, `WebView.evaluateJavascript`,
 `WebView.loadUrl`, and the JAR-verified `WebView.loadDataWithBaseURL` operation
-fail clearly in the headless CLI until `WebViewHost` is attached.
+are forwarded through `WebViewHost` and fail clearly in the headless CLI until
+a host is attached. No platform host or working JavaScript-to-host bridge is
+implemented yet.
 
 ### Manga RPC
 
@@ -57,11 +60,14 @@ The supplied
 [AllManga JAR](keiyoushi/tachiyomi-en.allanime-v1.6.32.jar) contains the
 `keiyoushi.source.Generated` entry class, whose inspected bytecode exposes the
 name, language, ID, and base URL. The entry class extends an obfuscated
-superclass. A live end-to-end run of popular, detail, chapter, and page
-operations with strict schema validation has not passed the Milestone 1 gate.
-The live run reaches a verified `WebView.loadDataWithBaseURL` call; without an
-attached platform host it reports `IllegalStateException`, and the CLI process
-did not exit within the 90-second smoke-test limit.
+superclass. The inspector now fetches each smoke-test result once, validates
+the exact JSON fields and types (including nullable model fields), and writes
+the JSON result to stdout. Focused tests cover valid output, unexpected
+fields, and invalid field types. A live end-to-end run of popular, detail,
+chapter, and page operations with the target JAR has not passed the Milestone
+1 gate: the live run reaches a verified `WebView.loadDataWithBaseURL` call;
+without an attached platform host it reports `IllegalStateException`, and the
+CLI process did not exit within the 90-second smoke-test limit.
 
 ### Network groundwork
 
@@ -114,6 +120,18 @@ network. Start it with `cd server && go run ./cmd/dayo-server`; use
 `DAYO_DATABASE_PATH` and `DAYO_LISTEN_ADDR` to override defaults. Run
 `cd server && go test -race ./...` to validate the backend.
 
+### Optional Android and Chrome tooling
+
+The current Nobara Linux development environment has Android command-line
+tools under `$HOME/Android/Sdk`, including Platform Tools 37.0.3, Android
+Platform 37.2, and Build Tools 37.0.0. Google Chrome 159.0.8154.58 is installed
+for the current user, with a `google-chrome` launcher in `$HOME/.local/bin`.
+`ANDROID_HOME` and `CHROME_EXECUTABLE` are configured in the user's shell.
+
+Android is not currently a target platform in this project, and installing
+these tools does not complete the Flutter frontend or cross-platform packaging
+milestones.
+
 ## Validation
 
 Verified in the current environment:
@@ -122,12 +140,16 @@ Verified in the current environment:
   9.9.3 and JDK 17.
 - Native C mapper: 1/1 CTest passed.
 - Go sync backend: `go test -race ./...` passed from `server/`.
+- Android SDK components and the user-scoped Chrome launcher are installed and
+  their versions were verified.
 
 Not verified:
 
-- The complete Milestone 1 smoke test and strict-schema gate. The live fixture
-  run currently stops at the missing platform WebView host and does not exit
-  promptly.
+- The complete Milestone 1 live smoke test. Serializer/schema unit tests pass,
+  but the target fixture run still stops at the missing platform WebView host
+  and does not exit promptly.
+- `flutter doctor -v` has not completed because the system-installed Flutter
+  SDK's cache lockfile is not writable by the current user.
 - The anime/API integration gates and Milestones 3–9.
 
 There is no Gradle wrapper in the repository. Run the Java/Kotlin suite with an

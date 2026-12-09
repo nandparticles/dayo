@@ -1,6 +1,15 @@
 package org.dayo.runtime;
 
+import com.google.gson.Gson;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import eu.kanade.tachiyomi.source.CatalogueSource;
+import eu.kanade.tachiyomi.source.model.MangasPage;
+import eu.kanade.tachiyomi.source.model.SChapter;
+import eu.kanade.tachiyomi.source.model.SManga;
+
 import java.nio.file.Path;
+import java.util.List;
 
 public final class ExtensionInspector {
     private ExtensionInspector() {
@@ -15,62 +24,46 @@ public final class ExtensionInspector {
         try (ExtensionClassLoader classLoader = new ExtensionClassLoader(
                 Path.of(args[0]), ExtensionInspector.class.getClassLoader())) {
             Class<?> extensionClass = Class.forName(args[1], false, classLoader);
-            System.out.printf("Loaded %s using %s%n",
+            System.err.printf("Loaded %s using %s%n",
                     extensionClass.getName(), extensionClass.getClassLoader());
             var constructor = extensionClass.getDeclaredConstructor();
             constructor.setAccessible(true);
             Object source = constructor.newInstance();
-            var name = extensionClass.getMethod("getName").invoke(source);
-            var lang = extensionClass.getMethod("getLang").invoke(source);
-            var id = extensionClass.getMethod("getId").invoke(source);
-            var baseUrl = extensionClass.getMethod("getBaseUrl").invoke(source);
-            System.out.printf("Instantiated name=%s lang=%s id=%s baseUrl=%s%n",
-                    name, lang, id, baseUrl);
-            if (source instanceof eu.kanade.tachiyomi.source.Source sourceApi) {
-                String popular = org.dayo.runtime.MangaRpc.fetchPopular(sourceApi, 1);
-                com.google.gson.JsonObject payload =
-                        com.google.gson.JsonParser.parseString(popular).getAsJsonObject();
-                if (!payload.has("mangas") || !payload.get("mangas").isJsonArray()) {
-                    throw new IllegalStateException("fetchPopular returned invalid JSON");
-                }
-                System.out.println(payload);
+            JsonObject metadata = new JsonObject();
+            metadata.addProperty("name", (String) extensionClass.getMethod("getName").invoke(source));
+            metadata.addProperty("lang", (String) extensionClass.getMethod("getLang").invoke(source));
+            metadata.addProperty(
+                    "id",
+                    ((Number) extensionClass.getMethod("getId").invoke(source)).longValue());
+            metadata.addProperty("baseUrl", (String) extensionClass.getMethod("getBaseUrl").invoke(source));
 
-                eu.kanade.tachiyomi.source.model.MangasPage popularPage =
-                        org.dayo.runtime.MangaSourceBridge.fetchPopular(sourceApi, 1);
-                if (popularPage.getMangas().isEmpty()) {
-                    throw new IllegalStateException("fetchPopular returned no manga");
-                }
-                eu.kanade.tachiyomi.source.model.SManga manga = popularPage.getMangas().get(0);
-                if (sourceApi instanceof eu.kanade.tachiyomi.source.CatalogueSource catalogue) {
-                    String details = org.dayo.runtime.MangaRpc.getEntryDetails(catalogue, manga);
-                    String chapters = org.dayo.runtime.MangaRpc.getChapterList(catalogue, manga);
-                    com.google.gson.JsonObject chapterPayload =
-                            com.google.gson.JsonParser.parseString(chapters).getAsJsonObject();
-                    System.out.println(com.google.gson.JsonParser.parseString(details));
-                    System.out.println(chapterPayload);
-
-                    var chapterArray = chapterPayload.getAsJsonArray("chapters");
-                    if (!chapterArray.isEmpty()) {
-                        var chapterUrl = chapterArray.get(0).getAsJsonObject().get("url").getAsString();
-                        eu.kanade.tachiyomi.source.model.SChapter chapter =
-                                org.dayo.runtime.MangaSourceBridge
-                                        .getChapterList(catalogue, manga)
-                                        .stream()
-                                        .filter(item -> item.getUrl().equals(chapterUrl))
-                                        .findFirst()
-                                        .orElseThrow();
-                        String pages = org.dayo.runtime.MangaRpc.getPageList(sourceApi, chapter);
-                        var pagePayload =
-                                com.google.gson.JsonParser.parseString(pages).getAsJsonObject();
-                        if (!pagePayload.has("pages") || pagePayload.get("pages").getAsJsonArray().isEmpty()) {
-                            throw new IllegalStateException("getPageList returned no pages");
-                        }
-                        System.out.println(pagePayload);
-                    } else {
-                        throw new IllegalStateException("getChapterList returned no chapters");
-                    }
-                }
+            if (!(source instanceof CatalogueSource catalogue)) {
+                throw new IllegalStateException("Loaded extension is not a CatalogueSource");
             }
+
+            JsonObject result = new JsonObject();
+            result.add("source", metadata);
+
+            MangasPage popular = MangaSourceBridge.fetchPopular(catalogue, 1);
+            result.add("fetchPopular", JsonParser.parseString(MangaRpc.serializePopular(popular)));
+            SManga manga = popular.getMangas().stream().findFirst()
+                    .orElseThrow(() -> new IllegalStateException("fetchPopular returned no manga"));
+
+            SManga details = MangaSourceBridge.getEntryDetails(catalogue, manga);
+            result.add("getEntryDetails", JsonParser.parseString(MangaRpc.serializeManga(details)));
+
+            List<SChapter> chapters = MangaSourceBridge.getChapterList(catalogue, manga);
+            result.add("getChapterList", JsonParser.parseString(MangaRpc.serializeChapters(chapters)));
+            SChapter chapter = chapters.stream().findFirst()
+                    .orElseThrow(() -> new IllegalStateException("getChapterList returned no chapters"));
+
+            result.add(
+                    "getPageList",
+                    JsonParser.parseString(
+                            MangaRpc.serializePages(MangaSourceBridge.getPageList(catalogue, chapter))));
+
+            MangaRpcSchema.validateSmokeResult(result);
+            System.out.println(new Gson().toJson(result));
         }
     }
 }
