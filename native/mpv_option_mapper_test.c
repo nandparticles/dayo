@@ -28,6 +28,13 @@ int main(void) {
                                   output, sizeof(output)) > 0);
     assert(strcmp(output, "https://example.test/a\\\\b\\'") == 0);
 
+    char in_place[64] = "track\\'url";
+    const char expected_in_place[] = {
+        't', 'r', 'a', 'c', 'k', '\\', '\\', '\\', '\'', 'u', 'r', 'l', '\0'
+    };
+    assert(dayo_escape_track_url(in_place, in_place, sizeof(in_place)) == 12);
+    assert(strcmp(in_place, expected_in_place) == 0);
+
     assert(dayo_escape_track_url("https://example.test/a",
                                   output, 4) == -1);
     return 0;

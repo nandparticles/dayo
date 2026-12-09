@@ -55,6 +55,19 @@ int dayo_escape_track_url(const char *url, char *output, size_t output_size) {
         return -1;
     }
 
+    if (url == output) {
+        size_t position = needed;
+        output[position] = '\0';
+        for (size_t i = input_length; i > 0; --i) {
+            char byte = url[i - 1];
+            output[--position] = byte;
+            if (byte == '\\' || byte == '\'') {
+                output[--position] = '\\';
+            }
+        }
+        return (int)needed;
+    }
+
     size_t position = 0;
     for (size_t i = 0; i < input_length; ++i) {
         if (url[i] == '\\' || url[i] == '\'') {
