@@ -17,7 +17,7 @@ The project specification and milestone requirements are in [agents.md](agents.m
 | Milestone 4: Leak-Free C/JNI Embedded Host Wrapper | Not started | No `JNI_CreateJavaVM` wrapper or JNI/ASan/Valgrind stress test. |
 | Milestone 5: WebView Challenge/JS Bridge, Playwright Harness & Live `libmpv` Playback Check | Not started | No platform WebView handoff, deterministic challenge harness, or live `MPV_EVENT_FILE_LOADED` check. |
 | Milestone 6: Minimal Flutter/Dart Frontend Harness | UI scaffold started; runtime blocked | A Flutter RPC console and widget tests are authored. The native runtime is not connected, and reader/player/WebView screens are still outstanding. |
-| Milestone 7: Cross-Platform Test Builds and CI | Workflow added; builds pending | GitHub Actions analyzes/tests the app and builds Linux x64, Android, and unsigned iOS ARM64 artifacts. Windows is deferred until a Windows development machine is available. |
+| Milestone 7: Cross-Platform Test Builds and CI | Flutter builds verified; runtime gates pending | GitHub Actions passed Linux x64, Android debug APK, and unsigned iOS ARM64 builds and published artifacts. Native runtime/symbol checks remain outstanding; Windows is deferred until a Windows development machine is available. |
 | Milestone 8: Standalone Go Backend — History, Progress & Settings Sync API | Partial; race tests pass | SQLite-backed history/library/settings snapshots, revision cursors, and deterministic conflict handling are implemented. Authentication, per-user partitioning, backup compatibility, and client integration are not implemented. |
 | Milestone 9: Backup Snapshots & Dart Client End-to-End Sync | Not started | Backup import/export, offline-first Dart sync, and two-device convergence tests are not implemented. |
 
@@ -166,7 +166,8 @@ Windows (x64) is deferred until a Windows development machine is available.
 The [Flutter app workflow](.github/workflows/flutter-app.yml) runs analysis and
 widget tests before building Linux x64, Android debug APK, and unsigned iOS
 ARM64 artifacts. Workflow artifacts are retained for seven days. The first
-remote workflow run is needed to verify the macOS and Android build toolchains.
+remote run passed all checks and builds on
+[GitHub Actions](https://github.com/nandparticles/dayo/actions/runs/48395147598).
 
 Build-script references inspected for planning:
 
@@ -202,8 +203,8 @@ records; they were not rerun as part of the Flutter app work.
 
 Not verified:
 
-- Android and iOS app builds; the local Linux debug build does not verify those
-  platform toolchains.
+- Platform-specific extension-runtime integration; successful Flutter app
+  builds do not verify the JNI/FFI bridge or real extension execution.
 - The complete Milestone 1 live smoke test. Serializer/schema unit tests pass,
   but the target fixture run still stops at the missing platform WebView host
   and does not exit promptly.
