@@ -20,10 +20,12 @@ const extensionMethods = <String>[
 class ExtensionConsole extends StatefulWidget {
   const ExtensionConsole({
     required this.runtime,
+    this.embedded = false,
     super.key,
   });
 
   final ExtensionRuntime runtime;
+  final bool embedded;
 
   @override
   State<ExtensionConsole> createState() => _ExtensionConsoleState();
@@ -106,36 +108,38 @@ class _ExtensionConsoleState extends State<ExtensionConsole> {
   Widget build(BuildContext context) {
     final colors = Theme.of(context).colorScheme;
     return Scaffold(
-      appBar: AppBar(
-        title: const Row(
-          children: [
-            Icon(Icons.auto_stories),
-            SizedBox(width: 12),
-            Text('Dayo'),
-          ],
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 16),
-            child: Center(
-              child: Chip(
-                avatar: Icon(
-                  Icons.circle,
-                  size: 12,
-                  color: widget.runtime.isAvailable
-                      ? colors.primary
-                      : colors.error,
-                ),
-                label: Text(
-                  widget.runtime.isAvailable
-                      ? 'Runtime connected'
-                      : 'Runtime not connected',
-                ),
+      appBar: widget.embedded
+          ? null
+          : AppBar(
+              title: const Row(
+                children: [
+                  Icon(Icons.auto_stories),
+                  SizedBox(width: 12),
+                  Text('Dayo'),
+                ],
               ),
+              actions: [
+                Padding(
+                  padding: const EdgeInsets.only(right: 16),
+                  child: Center(
+                    child: Chip(
+                      avatar: Icon(
+                        Icons.circle,
+                        size: 12,
+                        color: widget.runtime.isAvailable
+                            ? colors.primary
+                            : colors.error,
+                      ),
+                      label: Text(
+                        widget.runtime.isAvailable
+                            ? 'Runtime connected'
+                            : 'Runtime not connected',
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ),
-        ],
-      ),
       body: Center(
         child: ConstrainedBox(
           constraints: const BoxConstraints(maxWidth: 960),

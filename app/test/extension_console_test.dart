@@ -1,13 +1,23 @@
 import 'package:dayo_app/main.dart';
+import 'package:dayo_app/src/data/workspace_data.dart';
 import 'package:dayo_app/src/runtime/extension_runtime.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 void main() {
+  Future<void> openBrowse(WidgetTester tester) async {
+    await tester.tap(find.text('Browse'));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets(
     'shows that the native extension runtime is not connected',
     (tester) async {
-      await tester.pumpWidget(const DayoApp());
+      await tester.pumpWidget(
+        DayoApp(store: MemoryWorkspaceStore()),
+      );
+      await tester.pumpAndSettle();
+      await openBrowse(tester);
 
       expect(find.text('Extension test console'), findsOneWidget);
       expect(find.text('Runtime not connected'), findsOneWidget);
@@ -35,7 +45,11 @@ void main() {
     'submits the selected operation and renders JSON',
     (tester) async {
       final runtime = _RecordingRuntime();
-      await tester.pumpWidget(DayoApp(runtime: runtime));
+      await tester.pumpWidget(
+        DayoApp(runtime: runtime, store: MemoryWorkspaceStore()),
+      );
+      await tester.pumpAndSettle();
+      await openBrowse(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('jar-path-input')),
@@ -63,7 +77,11 @@ void main() {
     'rejects invalid arguments before calling the runtime',
     (tester) async {
       final runtime = _RecordingRuntime();
-      await tester.pumpWidget(DayoApp(runtime: runtime));
+      await tester.pumpWidget(
+        DayoApp(runtime: runtime, store: MemoryWorkspaceStore()),
+      );
+      await tester.pumpAndSettle();
+      await openBrowse(tester);
 
       await tester.enterText(
         find.byKey(const ValueKey('jar-path-input')),

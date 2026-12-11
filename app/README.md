@@ -1,10 +1,18 @@
 # Dayo app
 
-The Flutter frontend currently provides an extension RPC console. The Linux
-debug app has been built and smoke-launched; Android and iOS runner projects
-have been generated but their builds are not yet verified. The native extension
-runtime is not connected, so requests fail explicitly until the JNI/FFI adapter
-is implemented.
+Dayo is a local-first Flutter reader frontend with Library, Updates, Browse,
+Anime, History, and Settings sections. Library entries, activity history,
+appearance preferences, and pending sync changes are persisted on-device.
+Settings can sync history, library, and preferences with the standalone Go
+server using its `/v1/sync/push` and `/v1/sync/pull` endpoints; the app does not
+use Suwayomi APIv2 or GraphQL clients.
+
+Browse exposes the current extension RPC console through the
+`ExtensionRuntime` interface. The checked-in host runtime is still a JVM CLI
+smoke harness rather than an embedded native Flutter bridge, so the default app
+reports the runtime as unavailable and does not pretend extension operations
+ran. Anime has its own library and activity UI; episode and stream discovery
+will become active when the native extension runtime is wired into the app.
 
 ## Run and test
 
