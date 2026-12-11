@@ -153,7 +153,7 @@ jobs:
           retention-days: 7
 
   ios:
-    name: iOS ARM64 (unsigned)
+    name: iOS ARM64 (ad-hoc signed)
     needs: validate
     runs-on: macos-latest
     defaults:
@@ -168,9 +168,44 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
+      - name: Ad-hoc sign and package iOS IPA
+        run: |
+          app_path="build/ios/iphoneos/Runner.app"
+          test -d "$app_path"
+
+          # Runner has no app-specific entitlements; embed an empty plist for re-signing.
+          entitlements="$RUNNER_TEMP/dayo-entitlements.plist"
+          cat > "$entitlements" <<'PLIST'
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0">
+          <dict/>
+          </plist>
+          PLIST
+
+          codesign --force --deep --sign - --timestamp=none \
+            --entitlements "$entitlements" "$app_path"
+          codesign --verify --deep --strict --verbose=2 "$app_path"
+          signature="$(codesign -dv --verbose=4 "$app_path" 2>&1)"
+          printf '%s\n' "$signature" | grep -q '^Signature=adhoc$'
+
+          signed_entitlements="$RUNNER_TEMP/dayo-signed-entitlements.plist"
+          codesign -d --entitlements :- "$app_path" > "$signed_entitlements"
+          plutil -lint "$signed_entitlements"
+
+          staging="$RUNNER_TEMP/dayo-ipa"
+          mkdir -p "$staging/Payload"
+          cp -R "$app_path" "$staging/Payload/"
+          (cd "$staging" && /usr/bin/zip -qry \
+            "$RUNNER_TEMP/dayo-ios-arm64-adhoc.ipa" Payload)
+          /usr/bin/unzip -t "$RUNNER_TEMP/dayo-ios-arm64-adhoc.ipa"
+          /usr/bin/unzip -p "$RUNNER_TEMP/dayo-ios-arm64-adhoc.ipa" \
+            Payload/Runner.app/Info.plist > /dev/null
+          /usr/bin/unzip -p "$RUNNER_TEMP/dayo-ios-arm64-adhoc.ipa" \
+            Payload/Runner.app/Runner > /dev/null
       - uses: actions/upload-artifact@v4
         with:
-          name: dayo-ios-arm64-unsigned
-          path: ${{ github.workspace }}/app/build/ios/iphoneos/Runner.app
+          name: dayo-ios-arm64-adhoc
+          path: ${{ runner.temp }}/dayo-ios-arm64-adhoc.ipa
           if-no-files-found: error
           retention-days: 7

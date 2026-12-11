@@ -9,7 +9,7 @@ Initial test-build priorities are **Android**, **iOS (ARM64)**, and **Linux (x64
 - **Client App (`Dart` / Flutter):** Cross-platform UI, manga reader/player screens, platform WebView challenge modal, local persistence, and optional sync client (`dart:ffi` to C bridge), using verified Mihon data/domain compatibility and adapting suitable UI patterns from Sorayomi/Tsumiru.
 - **Standalone Sync Backend (`Go`):** Optional single-binary service for reading/watching history, library/progress sync, settings/preferences sync, and backup snapshots. The client must remain useful offline and must not depend on this backend for core reading or playback.
 
-Use **GitHub Actions** for repeatable cross-platform test builds. CI coverage targets Linux, Android, and iOS; add Windows CI/build coverage later. Treat release signing and distribution as separate work from unsigned test builds.
+Use **GitHub Actions** for repeatable cross-platform test builds. CI coverage targets Linux, Android, and iOS; add Windows CI/build coverage later. The iOS test IPA is ad-hoc signed with no Apple Developer certificate or provisioning profile so it has signature and entitlement data for later re-signing. Keep this separate from release signing and distribution.
 
 ---
 
@@ -164,8 +164,8 @@ No milestone is complete until its automated checks pass with zero fabricated or
 ### Milestone 7: Cross-Platform Test Builds and CI (Linux x64, Android, iOS ARM64; Windows deferred)
 
 * **Build:** Add GitHub Actions test-build jobs for Linux x64, Android, and iOS ARM64, covering the C/JNI runtime, Flutter app, and required native dependencies as those components land. Do not invent toolchain flags or copy donor workflows without adapting and verifying them against Dayo's build structure.
-* **Automated Gate:** Build unsigned test artifacts where signing is not available; run unit/smoke tests and verify native symbols and runtime loading on each supported CI target. Check iOS-specific linking/entitlements on a macOS runner.
-* **Pass Criteria:** Repeatable green CI builds and passing smoke checks for Linux, Android, and iOS. Windows is explicitly deferred until a Windows development machine is available; add and validate its CI/build lane separately.
+* **Automated Gate:** Build test artifacts without requiring release credentials; ad-hoc sign the iOS app and package a valid IPA with embedded entitlements, then verify its signature and archive layout. Run unit/smoke tests and verify native symbols and runtime loading on each supported CI target.
+* **Pass Criteria:** Repeatable green CI builds and passing smoke checks for Linux, Android, and iOS, including a re-signable ad-hoc iOS IPA without a developer certificate or provisioning profile. Windows is explicitly deferred until a Windows development machine is available; add and validate its CI/build lane separately.
 
 ### Milestone 8: Standalone Go Backend — History, Progress & Settings Sync API
 

@@ -23,7 +23,7 @@ The project specification and milestone requirements are in [agents.md](agents.m
 | Milestone 4: Leak-Free C/JNI Embedded Host Wrapper | Not started | No `JNI_CreateJavaVM` wrapper or JNI/ASan/Valgrind stress test. |
 | Milestone 5: WebView Challenge/JS Bridge, Playwright Harness & Live `libmpv` Playback Check | Not started | No platform WebView handoff, deterministic challenge harness, or live `MPV_EVENT_FILE_LOADED` check. |
 | Milestone 6: Minimal Flutter/Dart Frontend Harness | Client UI and local state started; runtime blocked | Library, Updates, Browse, Anime, History, and Settings sections use local persistence; sync can use the Go API. The extension runtime is not connected, and manga reader/player/WebView integration remains outstanding. |
-| Milestone 7: Cross-Platform Test Builds and CI | Flutter builds and packaging workflow in progress; runtime gates pending | CI targets Linux x64, Android debug APK, and unsigned iOS ARM64. Linux packaging includes tar, AppImage, and RPM artifacts; native runtime/symbol checks remain outstanding. Windows is deferred until a Windows development machine is available. |
+| Milestone 7: Cross-Platform Test Builds and CI | Flutter builds and packaging workflow in progress; runtime gates pending | CI targets Linux x64, Android debug APK, and an ad-hoc-signed iOS ARM64 IPA for later re-signing. Linux packaging includes tar, AppImage, and RPM artifacts; native runtime/symbol checks remain outstanding. Windows is deferred until a Windows development machine is available. |
 | Milestone 8: Standalone Go Backend — History, Progress & Settings Sync API | Partial; race tests pass | SQLite-backed history/library/settings snapshots, revision cursors, and deterministic conflict handling are implemented. Authentication, per-user partitioning, backup compatibility, and client integration are not implemented. |
 | Milestone 9: Backup Snapshots & Dart Client End-to-End Sync | Not started | Backup import/export, offline-first Dart sync, and two-device convergence tests are not implemented. |
 
@@ -177,9 +177,11 @@ The initial test-build targets are **iOS (ARM64), Android, and Linux (x64)**.
 Windows (x64) is deferred until a Windows development machine is available.
 The [Flutter app workflow](.github/workflows/flutter-app.yml) runs analysis and
 widget tests before building Linux x64 tar, AppImage, and RPM packages, an
-Android debug APK, and an unsigned iOS ARM64 app bundle. Workflow artifacts are
-retained for seven days. The initial workflow run passed its checks and builds
-on [GitHub Actions](https://github.com/nandparticles/dayo/actions/runs/48395147598),
+Android debug APK, and an ad-hoc-signed iOS ARM64 IPA. The IPA includes a
+valid ad-hoc code signature and entitlements for later re-signing; it does not
+use an Apple Developer certificate or provisioning profile. Workflow artifacts
+are retained for seven days. The initial workflow run passed its checks and
+builds on [GitHub Actions](https://github.com/nandparticles/dayo/actions/runs/48395147598),
 before the Linux AppImage and RPM packaging was added.
 
 Build-script references inspected for planning:
