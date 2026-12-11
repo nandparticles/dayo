@@ -1,13 +1,15 @@
-# Project Specification: Dayo — Unified Manga & Anime Extension Runtime (`OpenJDK Zero` + `libmpv` + `Dart` + `Go` + `C`)
+# Project Specification: Dayo — Mihon-Compatible Multiplatform Manga & Anime App (`Dart` + `C` + `OpenJDK Zero` + `libmpv` + `Go`)
 
 ## 1. Objective
-Build **Dayo**, a lightweight, memory-safe, unified extension execution engine and cross-platform reader/player. Initial test-build priorities are **iOS (ARM64)**, **Android**, and **Linux (x64)**. **Windows (x64)** is deferred until a Windows development machine is available:
+Build **Dayo as a local-first, Mihon-compatible multiplatform manga and anime app**. The app—not a remote server UI or a standalone extension runner—is the primary product. It should provide catalog browsing, library, updates, history, manga reading, anime browsing/playback, settings, and optional cross-device sync. Target compatibility with verified Mihon/Tachiyomi extension APIs and Mihon domain/backup formats; do not claim complete or drop-in compatibility until the relevant automated gates pass.
+
+Initial test-build priorities are **Android**, **iOS (ARM64)**, and **Linux (x64)**. **Windows (x64)** is deferred until a Windows development machine is available:
 - **Extension Runner (`C` + minimal `Java` on `OpenJDK Zero` + `jlink`):** Loads and runs compiled Keiyoushi/Tachiyomi **manga** `.jar` extensions and Aniyomi/Animiru **anime** `.jar` extensions in-process via `JNI_CreateJavaVM` and an `AndroidCompat` shim layer.
 - **Playback (`C` + `libmpv`):** Maps stream URLs, HTTP headers/cookies, and external subtitle/audio tracks directly into `libmpv`.
-- **Client App & Test Frontend (`Dart` / Flutter):** UI, reader/player screens, platform WebView challenge modal, local persistence, and sync client (`dart:ffi` to C bridge), reusing UI/domain patterns from Sorayomi/Tsumiru donor code.
-- **Standalone Backend (`Go`):** Single-binary server for reading/watching history, library/progress sync, settings/preferences sync, and backup snapshots.
+- **Client App (`Dart` / Flutter):** Cross-platform UI, manga reader/player screens, platform WebView challenge modal, local persistence, and optional sync client (`dart:ffi` to C bridge), using verified Mihon data/domain compatibility and adapting suitable UI patterns from Sorayomi/Tsumiru.
+- **Standalone Sync Backend (`Go`):** Optional single-binary service for reading/watching history, library/progress sync, settings/preferences sync, and backup snapshots. The client must remain useful offline and must not depend on this backend for core reading or playback.
 
-Use **GitHub Actions** for repeatable cross-platform test builds. Start CI coverage with Linux, Android, and iOS; add Windows CI/build coverage later. Treat release signing and distribution as separate work from unsigned test builds.
+Use **GitHub Actions** for repeatable cross-platform test builds. CI coverage targets Linux, Android, and iOS; add Windows CI/build coverage later. Treat release signing and distribution as separate work from unsigned test builds.
 
 ---
 

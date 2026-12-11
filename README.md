@@ -1,8 +1,14 @@
-# dayo
+# Dayo
 
-An embeddable Suwayomi replacement runtime for Tachiyomi manga extensions,
-with groundwork for Aniyomi/Animiru anime extensions and native `libmpv`
-playback handoff.
+Dayo is a local-first, multiplatform manga and anime app targeting compatibility
+with Mihon/Tachiyomi extensions and data formats. Its primary goal is a
+standalone reader/player with catalog browsing, library, updates, history,
+anime, and settings; cross-device sync is optional. Android, iOS, and Linux
+(x64) are the initial test-build targets, with Windows deferred.
+
+Compatibility is a work in progress, not a claim of full Mihon parity or
+drop-in support. Extension execution, reading/playback integration, and backup
+compatibility are gated on verified interfaces and automated tests.
 
 The project specification and milestone requirements are in [agents.md](agents.md).
 
@@ -16,8 +22,8 @@ The project specification and milestone requirements are in [agents.md](agents.m
 | Milestone 3: `jlink` Trimming & OpenJDK Zero Verification | Not started | No trimmed image, Zero VM/interpreted-mode assertion, size check, or memory/RSS gate. |
 | Milestone 4: Leak-Free C/JNI Embedded Host Wrapper | Not started | No `JNI_CreateJavaVM` wrapper or JNI/ASan/Valgrind stress test. |
 | Milestone 5: WebView Challenge/JS Bridge, Playwright Harness & Live `libmpv` Playback Check | Not started | No platform WebView handoff, deterministic challenge harness, or live `MPV_EVENT_FILE_LOADED` check. |
-| Milestone 6: Minimal Flutter/Dart Frontend Harness | UI scaffold started; runtime blocked | A Flutter RPC console and widget tests are authored. The native runtime is not connected, and reader/player/WebView screens are still outstanding. |
-| Milestone 7: Cross-Platform Test Builds and CI | Flutter builds verified; runtime gates pending | GitHub Actions passed Linux x64, Android debug APK, and unsigned iOS ARM64 builds and published artifacts. Native runtime/symbol checks remain outstanding; Windows is deferred until a Windows development machine is available. |
+| Milestone 6: Minimal Flutter/Dart Frontend Harness | Client UI and local state started; runtime blocked | Library, Updates, Browse, Anime, History, and Settings sections use local persistence; sync can use the Go API. The extension runtime is not connected, and manga reader/player/WebView integration remains outstanding. |
+| Milestone 7: Cross-Platform Test Builds and CI | Flutter builds and packaging workflow in progress; runtime gates pending | CI targets Linux x64, Android debug APK, and unsigned iOS ARM64. Linux packaging includes tar, AppImage, and RPM artifacts; native runtime/symbol checks remain outstanding. Windows is deferred until a Windows development machine is available. |
 | Milestone 8: Standalone Go Backend — History, Progress & Settings Sync API | Partial; race tests pass | SQLite-backed history/library/settings snapshots, revision cursors, and deterministic conflict handling are implemented. Authentication, per-user partitioning, backup compatibility, and client integration are not implemented. |
 | Milestone 9: Backup Snapshots & Dart Client End-to-End Sync | Not started | Backup import/export, offline-first Dart sync, and two-device convergence tests are not implemented. |
 
@@ -123,20 +129,26 @@ network. Start it with `cd server && go run ./cmd/dayo-server`; use
 `DAYO_DATABASE_PATH` and `DAYO_LISTEN_ADDR` to override defaults. Run
 `cd server && go test -race ./...` to validate the backend.
 
-### Flutter extension test console
+### Flutter multiplatform client
 
-The initial app in [app/](app/) is a Flutter RPC console scaffold. It has an
-extension JAR path field, the catalog/manga/anime operations listed in the
-project contract, a JSON arguments editor, and a response/error panel. The UI
-depends on an injectable `ExtensionRuntime`; its default implementation reports
-that the native bridge is unavailable and explicitly refuses to execute
-requests. No extension response is fabricated.
+The app in [app/](app/) is a local-first Flutter client with Library, Updates,
+Browse, Anime, History, and Settings sections. Library entries, activity
+history, preferences, and pending sync changes are persisted on-device.
+Settings can synchronize history, library, and preferences through the
+standalone Go server's `/v1/sync/push` and `/v1/sync/pull` endpoints; core
+screens do not require a server connection.
 
-The app currently provides the test-console UI only. It has no Dart FFI adapter,
-native JNI host, file picker, reader/player screens, or platform WebView, so it
-cannot load or run an extension yet. Widget tests use a recording test runtime
-solely to verify UI submission/rendering; this is not a production or extension
-test backend.
+Browse exposes an extension RPC console with catalog, manga, and anime
+operations. Its `ExtensionRuntime` is injectable for tests, but the default
+native bridge is unavailable and clearly reports that requests cannot run.
+This scaffold does not yet load Mihon-compatible extensions from the Flutter
+app. The dedicated Anime section currently manages local entries and activity;
+extension-backed discovery, a manga reader, native playback, FFI/JNI, and the
+platform WebView challenge flow remain incomplete.
+
+Widget tests verify navigation, local workspace behavior, sync interactions,
+and extension-console behavior without pretending that unavailable native
+operations succeeded.
 
 The reusable section-heading widget is adapted from the local Tsumiru browse
 UI ([source](<reference data/Tsumiru/lib/src/features/browse_center/presentation/browse/browse_section_grid.dart>)).
@@ -164,10 +176,11 @@ SDK/JDK and macOS/Xcode toolchains.
 The initial test-build targets are **iOS (ARM64), Android, and Linux (x64)**.
 Windows (x64) is deferred until a Windows development machine is available.
 The [Flutter app workflow](.github/workflows/flutter-app.yml) runs analysis and
-widget tests before building Linux x64, Android debug APK, and unsigned iOS
-ARM64 artifacts. Workflow artifacts are retained for seven days. The first
-remote run passed all checks and builds on
-[GitHub Actions](https://github.com/nandparticles/dayo/actions/runs/48395147598).
+widget tests before building Linux x64 tar, AppImage, and RPM packages, an
+Android debug APK, and an unsigned iOS ARM64 app bundle. Workflow artifacts are
+retained for seven days. The initial workflow run passed its checks and builds
+on [GitHub Actions](https://github.com/nandparticles/dayo/actions/runs/48395147598),
+before the Linux AppImage and RPM packaging was added.
 
 Build-script references inspected for planning:
 
@@ -251,8 +264,8 @@ go test -race ./...
    signatures; then complete the anime payload and option-mapping tests.
 4. Implement a real FFI/JNI adapter for the extension console so requests
    execute in the host runtime.
-5. Add GitHub Actions test-build jobs for Linux, Android, and iOS once the
-   corresponding app/native build structure and toolchain requirements are
-   verified. Keep Windows deferred for now.
+5. Extend the existing Linux, Android, and iOS CI jobs with verified native
+   runtime and compatibility checks as those components land. Keep Windows
+   deferred until a Windows development machine is available.
 6. Continue through Milestones 3–9 in [`agents.md`](agents.md). Do not mark a
    milestone complete until its listed automated gate passes.
