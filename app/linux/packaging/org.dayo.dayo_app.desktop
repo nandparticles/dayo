@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=Dayo
+GenericName=Manga and Anime Reader
+Comment=Read manga and watch anime
+Exec=dayo
+Icon=org.dayo.dayo_app
+Terminal=false
+Categories=Graphics;Viewer;
+StartupNotify=true

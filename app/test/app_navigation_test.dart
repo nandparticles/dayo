@@ -24,7 +24,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Local manga'), findsOneWidget);
-    await tester.tap(find.text('Updates'));
+    await tester.tap(find.byKey(const ValueKey('nav-updates')));
     await tester.pumpAndSettle();
     expect(find.textContaining('2 unread chapters'), findsOneWidget);
 
@@ -32,11 +32,11 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.textContaining('1 unread chapters'), findsOneWidget);
 
-    await tester.tap(find.text('More'));
+    await tester.tap(find.byKey(const ValueKey('nav-more')));
     await tester.pumpAndSettle();
     await tester.tap(find.text('History'));
     await tester.pumpAndSettle();
-    expect(find.text('Reading activity'), findsOneWidget);
+    expect(find.textContaining('Reading activity'), findsOneWidget);
   });
 
   testWidgets('anime tab adds and filters anime entries natively', (
@@ -45,7 +45,7 @@ void main() {
     await tester.pumpWidget(DayoApp(store: MemoryWorkspaceStore()));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Anime'));
+    await tester.tap(find.byKey(const ValueKey('nav-anime')));
     await tester.pumpAndSettle();
     await tester.tap(find.byKey(const ValueKey('add-anime-entry')));
     await tester.pumpAndSettle();

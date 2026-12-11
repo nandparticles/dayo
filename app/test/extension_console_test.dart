@@ -6,7 +6,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   Future<void> openBrowse(WidgetTester tester) async {
-    await tester.tap(find.text('Browse'));
+    await tester.tap(find.byKey(const ValueKey('nav-browse')));
     await tester.pumpAndSettle();
   }
 

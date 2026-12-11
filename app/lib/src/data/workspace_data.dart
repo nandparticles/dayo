@@ -73,20 +73,6 @@ class LibraryEntry {
     );
   }
 
-  WorkspaceData deleteEntry(LibraryEntry entry) => copyWith(
-        library: library.where((current) => current.id != entry.id).toList(),
-        pendingChanges: _upsertPending(
-          SyncChange(
-            entity: 'library',
-            id: entry.id,
-            updatedAt: DateTime.now().toUtc(),
-            deviceId: deviceId,
-            data: const {},
-            deleted: true,
-          ),
-        ),
-      );
-
   factory LibraryEntry.fromSync({
     required String id,
     required DateTime updatedAt,
@@ -379,6 +365,20 @@ class WorkspaceData {
     );
   }
 
+  WorkspaceData deleteEntry(LibraryEntry entry) => copyWith(
+        library: library.where((current) => current.id != entry.id).toList(),
+        pendingChanges: _upsertPending(
+          SyncChange(
+            entity: 'library',
+            id: entry.id,
+            updatedAt: DateTime.now().toUtc(),
+            deviceId: deviceId,
+            data: const {},
+            deleted: true,
+          ),
+        ),
+      );
+
   WorkspaceData addHistoryItem(HistoryItem item) => copyWith(
         history: [item, ...history.where((current) => current.id != item.id)],
         pendingChanges: _upsertPending(
@@ -439,20 +439,20 @@ class WorkspaceData {
 
     for (final record in outcome.records) {
       if (record.entity == 'library') {
+        final local = library.where((entry) => entry.id == record.id);
+        if (local.isNotEmpty &&
+            record.updatedAt.isBefore(local.first.updatedAt)) {
+          continue;
+        }
         nextLibrary.removeWhere((entry) => entry.id == record.id);
         if (!record.deleted) {
-          final remote = LibraryEntry.fromSync(
-            id: record.id,
-            updatedAt: record.updatedAt,
-            value: record.data,
+          nextLibrary.add(
+            LibraryEntry.fromSync(
+              id: record.id,
+              updatedAt: record.updatedAt,
+              value: record.data,
+            ),
           );
-          final local = library.where((entry) => entry.id == record.id);
-          if (local.isEmpty ||
-              !record.updatedAt.isBefore(local.first.updatedAt)) {
-            nextLibrary.add(remote);
-          } else {
-            nextLibrary.add(local.first);
-          }
         }
       } else if (record.entity == 'history') {
         nextHistory.removeWhere((item) => item.id == record.id);
@@ -527,7 +527,7 @@ class SharedPreferencesWorkspaceStore implements WorkspaceStore {
       jsonEncode(data.toJson()),
     );
     if (!saved) {
-      throw StateError('The workspace could not be saved to local storage.');
+      throw Exception('The workspace could not be saved to local storage.');
     }
   }
 }

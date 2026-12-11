@@ -1,3 +1,4 @@
 .gradle/
 **/build/
+app/dist/
 reference data/Tsumiru

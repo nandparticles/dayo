@@ -255,26 +255,31 @@ class _DayoHomeState extends State<_DayoHome> {
         },
         destinations: const [
           NavigationDestination(
+            key: ValueKey('nav-library'),
             icon: Icon(Icons.local_library_outlined),
             selectedIcon: Icon(Icons.local_library),
             label: 'Library',
           ),
           NavigationDestination(
+            key: ValueKey('nav-updates'),
             icon: Icon(Icons.new_releases_outlined),
             selectedIcon: Icon(Icons.new_releases),
             label: 'Updates',
           ),
           NavigationDestination(
+            key: ValueKey('nav-browse'),
             icon: Icon(Icons.explore_outlined),
             selectedIcon: Icon(Icons.explore),
             label: 'Browse',
           ),
           NavigationDestination(
+            key: ValueKey('nav-anime'),
             icon: Icon(Icons.movie_outlined),
             selectedIcon: Icon(Icons.movie),
             label: 'Anime',
           ),
           NavigationDestination(
+            key: ValueKey('nav-more'),
             icon: Icon(Icons.more_horiz),
             selectedIcon: Icon(Icons.more_horiz),
             label: 'More',
@@ -555,7 +560,10 @@ class _HistoryPage extends StatelessWidget {
                   )
                 : ListView.separated(
                     itemCount: items.length,
-                    separatorBuilder: (_, _) => const SizedBox(height: 4),
+                    separatorBuilder: (context, _) => Divider(
+                      height: 4,
+                      color: Theme.of(context).colorScheme.outlineVariant,
+                    ),
                     itemBuilder: (context, index) {
                       final item = items[index];
                       return Card(
@@ -884,7 +892,10 @@ class _EntryList extends StatelessWidget {
     }
     return ListView.separated(
       itemCount: entries.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 4),
+      separatorBuilder: (context, _) => Divider(
+        height: 4,
+        color: Theme.of(context).colorScheme.outlineVariant,
+      ),
       itemBuilder: (context, index) {
         final entry = entries[index];
         final isManga = entry.kind == EntryKind.manga;

@@ -268,12 +268,22 @@ class _ExtensionConsoleState extends State<ExtensionConsole> {
             Icon(isAvailable ? Icons.check_circle_outline : Icons.info_outline),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                isAvailable
-                    ? 'The native extension runtime is connected.'
-                    : 'The Flutter console is a UI scaffold. The JNI/FFI '
-                        'extension runtime is not connected, so requests are '
-                        'not executed yet.',
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    isAvailable ? 'Runtime connected' : 'Runtime not connected',
+                    style: Theme.of(context).textTheme.titleSmall,
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    isAvailable
+                        ? 'The native extension runtime is connected.'
+                        : 'The Flutter console is a UI scaffold. The JNI/FFI '
+                            'extension runtime is not connected, so requests '
+                            'are not executed yet.',
+                  ),
+                ],
               ),
             ),
           ],

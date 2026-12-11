@@ -51,15 +51,74 @@ jobs:
       - name: Install Linux desktop dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends clang cmake ninja-build pkg-config libgtk-3-dev
+          sudo apt-get install -y --no-install-recommends \
+            clang cmake ninja-build pkg-config libgtk-3-dev plocate rpm
       - run: flutter pub get
-      - run: flutter build linux --release
+      - name: Install AppImage tooling
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          sudo wget -q https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage -O /usr/local/bin/appimagetool
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  /usr/local/bin/appimagetool" | sha256sum -c -
+          sudo chmod +x /usr/local/bin/appimagetool
+          sudo updatedb
+          dart pub global activate fastforge
+      - name: Build Linux AppImage
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          export PATH="$PATH:$HOME/.pub-cache/bin"
+          fastforge package --platform linux --targets appimage
+          built="$(find dist -type f -name '*.AppImage' -print -quit)"
+          if [ -z "$built" ]; then
+            echo "::error::Fastforge produced no AppImage"
+            exit 1
+          fi
+          cp "$built" "$RUNNER_TEMP/dayo-linux-x64.AppImage"
+      - name: Build Linux RPM
+        run: |
+          version="$(sed -n 's/^version: \([0-9.]*\).*/\1/p' pubspec.yaml)"
+          if [ -z "$version" ]; then
+            echo "::error::Could not read the app version from pubspec.yaml"
+            exit 1
+          fi
+          topdir="$RUNNER_TEMP/rpmbuild"
+          mkdir -p "$topdir"/{BUILD,RPMS,SOURCES,SPECS,SRPMS}
+          tar -czf "$topdir/SOURCES/dayo-bundle.tar.gz" -C build/linux/x64/release/bundle .
+          cp linux/packaging/dayo.spec "$topdir/SPECS/dayo.spec"
+          cp linux/packaging/org.dayo.dayo_app.desktop "$topdir/SOURCES/"
+          cp linux/packaging/dayo-launcher "$topdir/SOURCES/"
+          cp ios/Runner/Assets.xcassets/AppIcon.appiconset/Icon-App-1024x1024@1x.png \
+            "$topdir/SOURCES/org.dayo.dayo_app.png"
+          rpmbuild \
+            --define "_topdir $topdir" \
+            --define "dayo_version $version" \
+            -bb "$topdir/SPECS/dayo.spec"
+          package="$(find "$topdir/RPMS" -type f -name 'dayo-*.rpm' -print -quit)"
+          if [ -z "$package" ]; then
+            echo "::error::rpmbuild produced no RPM"
+            exit 1
+          fi
+          rpm -qpl "$package"
+          cp "$package" "$RUNNER_TEMP/dayo-linux-x64.rpm"
       - name: Package Linux bundle
         run: tar -czf "$RUNNER_TEMP/dayo-linux-x64.tar.gz" -C build/linux/x64/release/bundle .
       - uses: actions/upload-artifact@v4
         with:
           name: dayo-linux-x64
           path: ${{ runner.temp }}/dayo-linux-x64.tar.gz
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dayo-linux-appimage
+          path: ${{ runner.temp }}/dayo-linux-x64.AppImage
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dayo-linux-rpm
+          path: ${{ runner.temp }}/dayo-linux-x64.rpm
           if-no-files-found: error
           retention-days: 7
 
@@ -109,11 +168,9 @@ jobs:
           cache: true
       - run: flutter pub get
       - run: flutter build ios --release --no-codesign
-      - name: Package unsigned iOS app
-        run: ditto -c -k --sequesterRsrc --keepParent build/ios/iphoneos/Runner.app "$RUNNER_TEMP/dayo-ios-arm64.zip"
       - uses: actions/upload-artifact@v4
         with:
           name: dayo-ios-arm64-unsigned
-          path: ${{ runner.temp }}/dayo-ios-arm64.zip
+          path: ${{ github.workspace }}/app/build/ios/iphoneos/Runner.app
           if-no-files-found: error
           retention-days: 7

@@ -33,5 +33,7 @@ platform templates. Android builds require an installed Android SDK and JDK;
 iOS builds require macOS and Xcode. The reusable `SectionHeading` component is
 adapted from Tsumiru under MPL-2.0; see [LICENSE-MPL-2.0](LICENSE-MPL-2.0).
 
-GitHub Actions builds Linux x64, Android, and unsigned iOS ARM64 artifacts
-after running analysis and widget tests. See the [workflow](../.github/workflows/flutter-app.yml).
+GitHub Actions builds Linux x64 tar, AppImage, and RPM artifacts, uploads the
+Android APK directly, and uploads the unsigned iOS `.app` bundle as a directory
+artifact after analysis and widget tests. See the
+[workflow](../.github/workflows/flutter-app.yml).
