@@ -52,7 +52,7 @@ jobs:
         run: |
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends \
-            clang cmake ninja-build pkg-config libgtk-3-dev plocate rpm
+            clang cmake ninja-build pkg-config libgtk-3-dev elfutils plocate rpm
       - run: flutter pub get
       - name: Install AppImage tooling
         env:
@@ -155,7 +155,7 @@ jobs:
   ios:
     name: iOS ARM64 (ad-hoc signed)
     needs: validate
-    runs-on: macos-latest
+    runs-on: macos-15-intel
     defaults:
       run:
         working-directory: app
